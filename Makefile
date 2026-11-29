@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := build
 
 UFBT ?= ufbt
-FW_VERSION ?= 1.4.3
+FW_VERSION ?= 1.5.1
 UFBT_HOME ?= $(CURDIR)/.ufbt
 export FW_VERSION
 export UFBT_HOME

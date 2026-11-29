@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-version="${FW_VERSION:-1.4.3}"
+version="${FW_VERSION:-1.5.1}"
 ufbt_home="${UFBT_HOME:-$PWD/.ufbt}"
 force="${1:-}"
 

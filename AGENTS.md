@@ -6,7 +6,7 @@ Instructions for AI agents working in this repository. Human-facing documentatio
 
 Flipper Zero FAP ("Ducobox") that emulates a Ducobox RF remote. On first run it sweeps the Duco band to find the channel, learns one remote frame as a template, then synthesises Speed 1/2/3/Auto commands from that template.
 
-Target: Flipper Zero (f7). The test device runs Momentum `mntm-012`, firmware API **87.1**. The FAP must be built for the device's API or the loader reports "app too new".
+Target: Flipper Zero (f7). The test device runs official firmware 1.5.1, API **88.2**. The FAP must be built for the device's API or the loader reports "outdated app".
 
 ## Git and publishing
 
@@ -30,7 +30,7 @@ All commands run from the repository root. Use this project's `nix-shell`; the F
 
 ```bash
 nix-shell       # FHS build shell
-make            # build dist/ducobox.fap; APPCHK must print API: 87.1
+make            # build dist/ducobox.fap; APPCHK must print API: 88.2
 make launch     # install to /ext/apps/Sub-GHz/ducobox.fap and launch
 make screen     # capture the current screen to /tmp/ducobox-screen.png
 make clean      # remove build artefacts
@@ -40,7 +40,7 @@ make update     # re-fetch the pinned SDK
 - `nix-shell --run "make launch"` works: `buildFHSEnv` would normally replace the outer shell and drop the command, so `shell.nix` recovers it from nix-shell's temporary rcfile and runs it inside the FHS. Plain `nix-shell` still gives an interactive shell.
 - `shell.nix` is intentionally a `buildFHSEnv`: the Flipper SDK is generic Linux (Python 3.11 + ARM GCC) and stock NixOS `/lib64` is the stub loader. Do not switch it back to `mkShell` unless the system has a working generic ELF loader (nix-ld).
 - `shell.nix` imports `<nixpkgs>` from `NIX_PATH`. Do not reintroduce the old `../server/nixos-version` path.
-- SDK pin: `FW_VERSION ?= 1.4.3` in `Makefile` (API 87.1). `./sdk` installs it into the gitignored `.ufbt/current`; `.ufbt/toolchain` is a symlink to `~/.ufbt/toolchain`.
+- SDK pin: `FW_VERSION ?= 1.5.1` in `Makefile` (API 88.2). `./sdk` installs it into the gitignored `.ufbt/current`; `.ufbt/toolchain` is a symlink to `~/.ufbt/toolchain`. Flipper refuses FAPs built for an older API than the firmware with "outdated app", so the pin must match or exceed the device API.
 - Change `FW_VERSION` only when the device firmware/API changes. Check the device with `ufbt cli` → `info device` (`firmware.api.major/minor`).
 - `make launch` and `make screen` need exclusive access to `/dev/ttyACM0`. Close qFlipper or any other serial user if the port is busy.
 - `.ufbt/`, `dist/`, and `.vscode/` are generated or gitignored. Never commit them; do not hand-edit `.ufbt` SDK state.
@@ -98,7 +98,7 @@ make update     # re-fetch the pinned SDK
 
 ## Testing and diagnostics
 
-- `make` must end with `APPCHK ... API: 87.1`. Any other API means the FAP will show "app too new" on the device.
+- `make` must end with `APPCHK ... API: 88.2`. An API older than the firmware shows "outdated app"; a newer one shows "app too new".
 - `make screen` writes `/tmp/ducobox-screen.png`; inspect it with the `read` tool. It talks the Flipper RPC protobuf protocol over USB (start session, StartScreenStreamRequest, ScreenFrame, u8g2 page-major framebuffer → 1-bit PNG) and uses no protobuf package.
 - `loader info` over the CLI shows whether `Ducobox` is running. `storage list /ext/apps_data/ducobox` shows the template and any leftovers.
 - `input send <key> <press|release>` over the CLI can simulate keys, but it sends real RF commands and can change the user's ventilation state. Do not use it without a reason.
@@ -110,12 +110,12 @@ make update     # re-fetch the pinned SDK
 - `ufbt format` and `ufbt lint` must pass before submitting. The catalog CI runs the same lint against the latest release SDK, not the local `FW_VERSION` pin.
 - `CATALOG.md` and `changelog.md` must stay within the catalog's Markdown subset: no code blocks, tables, inline code, or headings deeper than level 2.
 - `manifest.template.yml` is the catalog template. Copy it to the gitignored `manifest.yml`, then fill `sourcecode.location.origin` and `commit_sha` after pushing to a public GitHub repo; the catalog builds from that commit.
-- The catalog builds with the latest release SDK (currently 1.5.1, API 88.2). The local `make` still targets API 87.1.
+- The catalog builds with the latest release SDK (currently 1.5.1, API 88.2), which matches the local `FW_VERSION` pin.
 - `screenshots/ss0.png` must be 512x256 or 1024x512; the catalog validator downsizes it to 128x64.
 
 ## Known state on the test device
 
-- FAP installed at `/ext/apps/Sub-GHz/ducobox.fap`, built for API 87.1.
+- FAP installed at `/ext/apps/Sub-GHz/ducobox.fap`, built for API 88.2 on official firmware 1.5.1.
 - `remote.duco` is the learned template. The older `duco_*.duco` files are leftovers from the removed Advanced tools and are unused by the app.
 - The app currently starts on the remote screen when `remote.duco` exists; otherwise it starts the first-run sweep.
 
